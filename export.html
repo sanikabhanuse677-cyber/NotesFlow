@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Export Notes – NoteFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+  <style>
+    /* Export Page Specific */
+    .export-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      animation: fadeInUp 0.6s ease both;
+    }
+
+    /* Preview Panel */
+    .preview-panel {
+      min-width: 0;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .preview-label {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .preview-page-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 10px;
+      background: rgba(108,99,255,0.1);
+      color: var(--primary);
+    }
+
+    /* PDF Preview */
+    .pdf-preview {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.08), var(--shadow-lg);
+      min-height: 600px;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow var(--transition);
+    }
+
+    [data-theme="dark"] .pdf-preview {
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.08), var(--shadow-lg);
+    }
+
+    #pdf-preview-content {
+      padding: 2.5rem 2.5rem;
+      min-height: 600px;
+      color: #1a1f36;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.8;
+    }
+
+    #pdf-preview-content h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #6c63ff;
+      margin: 1.5rem 0 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid rgba(108,99,255,0.2);
+    }
+
+    #pdf-preview-content h1:first-child {
+      margin-top: 0;
+    }
+
+    #pdf-preview-content h2 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #2d3748;
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    #pdf-preview-content h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin: 1rem 0 0.4rem;
+    }
+
+    #pdf-preview-content ul, #pdf-preview-content ol {
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    #pdf-preview-content li {
+      margin: 0.3rem 0;
+    }
+
+    #pdf-preview-content p {
+      margin: 0.5rem 0;
+    }
+
+    #pdf-preview-content blockquote {
+      border-left: 3px solid #6c63ff;
+      padding: 0.5rem 1rem;
+      margin: 0.75rem 0;
+      background: rgba(108,99,255,0.06);
+      color: #4a5568;
+    }
+
+    #pdf-preview-content .highlight-yellow {
+      background-color: rgba(255, 214, 0, 0.4);
+    }
+
+    .preview-page-ruler {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    /* Options Panel */
+    .options-panel {
+      position: sticky;
+      top: 80px;
+      height: fit-content;
+    }
+
+    .options-card {
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .options-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .option-group {
+      margin-bottom: 1rem;
+    }
+
+    .option-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .option-select {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--card-border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: border-color var(--transition);
+      outline: none;
+    }
+
+    .option-select:focus {
+      border-color: var(--primary);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    .toggle-label {
+      font-size: 0.88rem;
+      color: var(--text2);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--bg3);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: transform var(--transition);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--primary);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+    }
+
+    .export-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .export-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    /* Progress overlay */
+    .export-progress {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 26, 0.7);
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .export-progress.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .export-progress-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      min-width: 280px;
+    }
+
+    .export-progress-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .export-progress-sub {
+      color: var(--text3);
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .export-progress-bar {
+      height: 6px;
+      background: var(--bg3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .export-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 3px;
+      animation: exportFill 2.5s ease forwards;
+    }
+
+    @keyframes exportFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    /* Empty state */
+    .preview-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      gap: 1rem;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .preview-empty .empty-icon {
+      font-size: 4rem;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .preview-empty h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .preview-empty p {
+      color: var(--text3);
+      font-size: 0.88rem;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .export-layout {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+      }
+
+      .options-panel {
+        position: static;
+        order: -1;
+      }
+
+      #pdf-preview-content {
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loader -->
+  <div id="loader" class="hidden">
+    <div class="loader-spinner"></div>
+    <div class="loader-dots">
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+    </div>
+    <p class="loader-text">Preparing export...</p>
+  </div>
+
+  <!-- Export Progress Overlay -->
+  <div class="export-progress" id="export-progress">
+    <div class="export-progress-box">
+      <div class="loader-spinner" style="margin: 0 auto 1.25rem;"></div>
+      <p class="export-progress-title" id="export-title">Generating PDF...</p>
+      <p class="export-progress-sub">This may take a few seconds</p>
+      <div class="export-progress-bar">
+        <div class="export-progress-fill" id="export-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar-brand">
+      <div class="logo-icon">📝</div>
+      <span>NoteFlow</span>
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="nav-link">Upload</a></li>
+      <li><a href="notes.html" class="nav-link">My Notes</a></li>
+      <li><a href="export.html" class="nav-link active">Export</a></li>
+    </ul>
+    <div class="navbar-controls">
+      <button class="icon-btn" id="music-btn" title="Toggle background music">🎵</button>
+      <button class="icon-btn" id="theme-btn" title="Toggle dark mode">🌙</button>
+    </div>
+  </nav>
+
+  <!-- Audio -->
+  <audio id="bg-music" loop>
+    <source src="https://assets.mixkit.co/music/preview/mixkit-serene-view-443.mp3" type="audio/mpeg">
+  </audio>
+
+  <main>
+    <div class="page-header" style="padding-top: 2rem; padding-bottom: 1rem;">
+      <h1>Export Your Notes 📤</h1>
+      <p>Preview and download your notes as a polished PDF</p>
+    </div>
+
+    <div class="export-layout">
+      <!-- Preview -->
+      <div class="preview-panel">
+        <div class="preview-header">
+          <div class="preview-label">
+            📄 PDF Preview
+            <span class="preview-page-badge">A4 Format</span>
+          </div>
+        </div>
+        <div class="pdf-preview">
+          <div class="preview-page-ruler"></div>
+          <div id="pdf-preview-content">
+            <!-- filled by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <aside class="options-panel">
+        <div class="card options-card">
+          <p class="options-title">⚙️ Export Options</p>
+
+          <div class="option-group">
+            <label class="option-label">Filename</label>
+            <input
+              type="text"
+              id="filename-input"
+              value="my-notes"
+              class="option-select"
+              placeholder="Enter filename..."
+              style="border-radius: var(--radius-sm);"
+            />
+          </div>
+
+          <div class="option-group">
+            <label class="option-label">Page Size</label>
+            <select class="option-select" id="page-size">
+              <option value="a4">A4 (210 × 297 mm)</option>
+              <option value="letter">Letter (216 × 279 mm)</option>
+              <option value="a5">A5 (148 × 210 mm)</option>
+            </select>
+          </div>
+
+          <div class="option-group">
+            <label class="option-label">Font Size</label>
+            <select class="option-select" id="font-size">
+              <option value="small">Small (10pt)</option>
+              <option value="medium" selected>Medium (12pt)</option>
+              <option value="large">Large (14pt)</option>
+            </select>
+          </div>
+
+          <div class="option-group">
+            <label class="option-label">Include Options</label>
+            <div class="toggle-row">
+              <span class="toggle-label">Page numbers</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="opt-page-numbers" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">Date header</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="opt-date" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">Highlights</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="opt-highlights" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">NoteFlow branding</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="opt-branding" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card options-card">
+          <p class="options-title">📥 Download</p>
+          <div class="export-actions">
+            <button class="btn btn-primary export-btn" id="btn-export-pdf">
+              📄 Export as PDF
+            </button>
+            <button class="btn btn-secondary export-btn" id="btn-download-txt">
+              📝 Download as Text
+            </button>
+            <button class="btn btn-secondary export-btn" id="btn-download-html">
+              🌐 Download as HTML
+            </button>
+            <a href="notes.html" class="btn btn-secondary export-btn" style="text-decoration:none; text-align:center;">
+              ✏️ Edit Notes
+            </a>
+          </div>
+        </div>
+
+        <div class="card options-card" style="text-align: center; padding: 1rem;">
+          <p style="font-size: 0.78rem; color: var(--text3);">
+            💡 Tip: Edit your notes first, then come back to export for the best results.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- jsPDF + html2canvas CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="src/export.js"></script>
+</body>
+</html>
